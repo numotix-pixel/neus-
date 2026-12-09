@@ -1,0 +1,47 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unzip project if uploaded as zip
+        run: |
+          if [ -f "mahamy_flutter_app.zip" ]; then
+            unzip -o mahamy_flutter_app.zip
+          fi
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Build Release APK
+        run: |
+          APP_DIR=$(dirname "$(find . -maxdepth 3 -name 'pubspec.yaml' | head -n 1)")
+          echo "Building in: $APP_DIR"
+          cd "$APP_DIR"
+          flutter create --platforms=android --org com.mahamy --project-name mahamy_app .
+          flutter pub get
+          flutter build apk --release
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahamy-release-apk
+          path: "**/build/app/outputs/flutter-apk/app-release.apk"
